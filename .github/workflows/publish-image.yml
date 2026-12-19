@@ -1,11 +1,13 @@
 name: Publish image
 
 # Builds the PostSider runtime image and publishes it to this fork's GHCR namespace.
+# Main-branch pushes publish the latest image; version tags publish release tags.
 # This does NOT deploy or run the application. A separate always-on runtime and
 # persistent PostgreSQL/Redis/MinIO/Temporal services are still required.
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
