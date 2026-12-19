@@ -1,14 +1,8 @@
 name: Publish image
 
-# Builds the runtime image and pushes it to GHCR as
-# ghcr.io/lumizone/postsider-app. docker-compose.yaml pulls `:latest` from here,
-# so the README quick start works without building anything locally.
-#
-# NOTE: Next.js inlines NEXT_PUBLIC_* into the client bundle at BUILD time, so a
-# published image is bound to the URL it was built with. This image is built for
-# the default quick-start setup (http://localhost:4007). Self-hosters on a real
-# domain must build their own image, which is what docker-compose.production.yaml
-# already does.
+# Builds the PostSider runtime image and publishes it to this fork's GHCR namespace.
+# This does NOT deploy or run the application. A separate always-on runtime and
+# persistent PostgreSQL/Redis/MinIO/Temporal services are still required.
 
 on:
   push:
@@ -16,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Extra tag to publish (e.g. v1.1.0). Always also pushes :latest.'
+        description: 'Optional extra image tag (for example v1.4.0)'
         required: false
         type: string
 
@@ -29,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/lumizone/postsider-app
+  IMAGE: ghcr.io/${{ github.repository_owner }}/postsider-app
   QUICKSTART_BACKEND_URL: http://localhost:4007/api
 
 jobs:
@@ -62,9 +56,10 @@ jobs:
             type=raw,value=latest
           labels: |
             org.opencontainers.image.title=PostSider
-            org.opencontainers.image.description=Open-source social media scheduling for 30+ platforms
+            org.opencontainers.image.description=Open-source social media scheduling
             org.opencontainers.image.licenses=AGPL-3.0
-            org.opencontainers.image.url=https://postsider.com
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Build and push
         uses: docker/build-push-action@v7
@@ -85,11 +80,12 @@ jobs:
       - name: Summary
         run: |
           {
-            echo "### Published"
+            echo "### Published container image"
             echo
-            echo '```'
+            echo 'Repository: ${{ env.IMAGE }}'
+            echo
+            echo 'This is an image build only; no application runtime was deployed.'
+            echo
+            echo 'Tags:'
             echo "${{ steps.meta.outputs.tags }}"
-            echo '```'
-            echo
-            echo "Pull with: \`docker pull ${{ env.IMAGE }}:latest\`"
           } >> "$GITHUB_STEP_SUMMARY"
